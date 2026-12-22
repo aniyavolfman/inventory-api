@@ -1,0 +1,33 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors and IDEs (local settings and styles)
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+
+# Environment and secrets (keep the example file)
+.env
+.env.*
+!.env.example
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Build output, dependencies and coverage
+dist/
+build/
+out/
+coverage/
+node_modules/
+tmp/
+
+# .scratch/ holds the local issue tracker. Keep it in git.
