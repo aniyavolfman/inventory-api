@@ -94,16 +94,16 @@ An Employee logs in with a username and a password and gets a Session that lasts
 
 ### API contract
 
-| Endpoint | Access | Action | Success |
-| --- | --- | --- | --- |
-| `POST /login` | Public | Create a Session and set the cookie | `200`, Employee |
-| `POST /logout` | Both Roles | Delete the current Session | `204` |
-| `GET /me` | Both Roles | Return the current Employee | `200`, Employee |
-| `PUT /me/password` | Both Roles | Change own password | `204` |
-| `GET /employees` | Administrator | List all Employees, including deactivated ones | `200`, array of Employees |
-| `POST /employees` | Administrator | Create an Employee | `201`, Employee |
-| `PATCH /employees/:id` | Administrator | Change `fullName`, `role` or `active` | `200`, Employee |
-| `PUT /employees/:id/password` | Administrator | Set a new password | `204` |
+| Endpoint                      | Access        | Action                                         | Success                   |
+| ----------------------------- | ------------- | ---------------------------------------------- | ------------------------- |
+| `POST /login`                 | Public        | Create a Session and set the cookie            | `200`, Employee           |
+| `POST /logout`                | Both Roles    | Delete the current Session                     | `204`                     |
+| `GET /me`                     | Both Roles    | Return the current Employee                    | `200`, Employee           |
+| `PUT /me/password`            | Both Roles    | Change own password                            | `204`                     |
+| `GET /employees`              | Administrator | List all Employees, including deactivated ones | `200`, array of Employees |
+| `POST /employees`             | Administrator | Create an Employee                             | `201`, Employee           |
+| `PATCH /employees/:id`        | Administrator | Change `fullName`, `role` or `active`          | `200`, Employee           |
+| `PUT /employees/:id/password` | Administrator | Set a new password                             | `204`                     |
 
 - Request bodies are JSON:
   - `POST /login`: `username`, `password`
@@ -115,14 +115,14 @@ An Employee logs in with a username and a password and gets a Session that lasts
 - Role values are `administrator` and `storekeeper`.
 - Errors keep the existing format, `{"error": "<message>"}`:
 
-| Status | Meaning |
-| --- | --- |
-| `400` | Invalid data, unknown fields or malformed JSON |
-| `401` | No valid Session, or login failed |
-| `403` | Role not sufficient, or wrong current password in `PUT /me/password` |
-| `404` | Unknown path or Employee |
-| `409` | Username taken, or the change would leave no active Administrator |
-| `429` | Too many failed logins; includes `Retry-After` |
+| Status | Meaning                                                              |
+| ------ | -------------------------------------------------------------------- |
+| `400`  | Invalid data, unknown fields or malformed JSON                       |
+| `401`  | No valid Session, or login failed                                    |
+| `403`  | Role not sufficient, or wrong current password in `PUT /me/password` |
+| `404`  | Unknown path or Employee                                             |
+| `409`  | Username taken, or the change would leave no active Administrator    |
+| `429`  | Too many failed logins; includes `Retry-After`                       |
 
 - Malformed JSON currently reaches the general error handler and would return `500`. The error handling must map it to `400`.
 
