@@ -24,7 +24,7 @@ async function setUp() {
       .put("/me/password")
       .set("Cookie", cookie)
       .send({ currentPassword: password, newPassword });
-  return { app, changePassword };
+  return { app, cookie, changePassword };
 }
 
 /** Runs the action after the next password check, before its result is used. */
@@ -47,6 +47,34 @@ test("a login with the old password fails if the password changes meanwhile", as
   const response = await request(app)
     .post("/login")
     .send({ username, password });
+
+  expect(response.status).toBe(401);
+  expect(response.get("Set-Cookie")).toBeUndefined();
+});
+
+test("a login fails if the Employee is deactivated meanwhile", async () => {
+  const { app, cookie } = await setUp();
+  const storekeeper = {
+    username: "petro.s",
+    fullName: "Petro Shevchenko",
+    role: "storekeeper",
+    password: "a long enough password",
+  };
+  const created = await request(app)
+    .post("/employees")
+    .set("Cookie", cookie)
+    .send(storekeeper);
+  await afterNextVerification(async () => {
+    const deactivated = await request(app)
+      .patch(`/employees/${created.body.id}`)
+      .set("Cookie", cookie)
+      .send({ active: false });
+    expect(deactivated.status).toBe(200);
+  });
+
+  const response = await request(app)
+    .post("/login")
+    .send({ username: storekeeper.username, password: storekeeper.password });
 
   expect(response.status).toBe(401);
   expect(response.get("Set-Cookie")).toBeUndefined();

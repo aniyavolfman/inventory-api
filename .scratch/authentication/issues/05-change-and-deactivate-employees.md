@@ -1,6 +1,6 @@
 # 05: Change and deactivate Employees
 
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 Spec: [Employee authentication](../spec.md)
 
