@@ -1,4 +1,6 @@
 import express from "express";
+import { loginRoutes, meRoutes } from "./auth/auth.routes.js";
+import { authenticate } from "./auth/authenticate.js";
 import type { Database } from "./db/database.js";
 import { errorHandler, notFoundHandler } from "./errors.js";
 import { healthRoutes } from "./health/health.routes.js";
@@ -6,7 +8,13 @@ import { healthRoutes } from "./health/health.routes.js";
 export function createApp(db: Database) {
   const app = express();
 
+  // Public routes
   app.use(healthRoutes(db));
+  app.use(loginRoutes(db));
+
+  // Everything below requires a Session. Add new routes here.
+  app.use(authenticate(db));
+  app.use(meRoutes());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

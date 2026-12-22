@@ -2,24 +2,70 @@
 
 API for tracking the movement of materials in a warehouse. Built with TypeScript, Express and Drizzle on a SQLite file.
 
-The project is a skeleton: it has a database connection, migrations, tests and `GET /health`, but no tables or business endpoints yet.
+Employees log in with a username and a password. The API does not track materials yet.
 
 ## Setup
 
 Requires Node.js 22.17 or later.
 
+Install the dependencies, create the first Administrator and start the server:
+
 ```sh
 npm install
+npm run admin:create
 npm run dev
 ```
 
-Check that the server works:
+Check that the server works, then log in and see your own details:
 
 ```sh
 curl -i http://localhost:3000/health
+curl -i -c cookies.txt --json '{"username":"<username>","password":"<password>"}' http://localhost:3000/login
+curl -i -b cookies.txt http://localhost:3000/me
 ```
 
+`cookies.txt` gives access to your Session, so delete it afterwards. The `Secure` cookie works over `http://localhost` with curl 7.79 or later, and `--json` needs curl 7.82 or later.
+
+### Creating an Administrator
+
+`npm run admin:create` asks for the data of a new Administrator and saves it in the configured database. It also works when Administrators already exist. The rules are:
+
+- Username: 3 to 32 characters: Latin letters, digits, `.`, `_` and `-`. It is stored in lower case and works in any letter case.
+- Full name: 1 to 100 characters.
+- Password: 15 to 128 characters of any kind. It is asked twice and is not shown.
+
+## Endpoints
+
+| Endpoint      | Access  | Action                                | Success         |
+| ------------- | ------- | ------------------------------------- | --------------- |
+| `GET /health` | Public  | Check the server and the database     | `200`           |
+| `POST /login` | Public  | Log in with `username` and `password` | `200`, Employee |
+| `GET /me`     | Session | Return the current Employee           | `200`, Employee |
+
+Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths.
+
+A login sets the `session` cookie. The Session ends seven days after login, and using it does not extend it. An Employee can have several Sessions at the same time. To revoke a Session, delete its row from the `sessions` table.
+
+An Employee in a response looks like this:
+
+```json
+{
+  "id": 1,
+  "username": "anna.k",
+  "fullName": "Anna Kovalenko",
+  "role": "administrator",
+  "active": true,
+  "createdAt": "2026-01-01T08:00:00.000Z"
+}
+```
+
+Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password.
+
 `GET /health` returns `200 {"status":"ok"}` when the server and the database work, and `503 {"status":"error"}` when the database does not respond.
+
+## HTTPS
+
+Production must run over HTTPS, for example behind a reverse proxy. Over plain HTTP, clients do not send the `Secure` session cookie back, and passwords travel unencrypted.
 
 ## Configuration
 
@@ -34,17 +80,18 @@ The server creates the database file and its directory at the first start.
 
 ## Scripts
 
-| Command               | What it does                                          |
-| --------------------- | ----------------------------------------------------- |
-| `npm run dev`         | Start the server and restart it on changes            |
-| `npm run build`       | Compile to `dist/`                                    |
-| `npm start`           | Start the compiled server                             |
-| `npm test`            | Run the tests                                         |
-| `npm run typecheck`   | Check types                                           |
-| `npm run lint`        | Check code style and formatting                       |
-| `npm run format`      | Fix formatting and apply safe lint fixes              |
-| `npm run db:generate` | Create a migration from changes in `src/db/schema.ts` |
-| `npm run db:migrate`  | Apply pending migrations without starting the server  |
+| Command                | What it does                                          |
+| ---------------------- | ----------------------------------------------------- |
+| `npm run dev`          | Start the server and restart it on changes            |
+| `npm run build`        | Compile to `dist/`                                    |
+| `npm start`            | Start the compiled server                             |
+| `npm test`             | Run the tests                                         |
+| `npm run typecheck`    | Check types                                           |
+| `npm run lint`         | Check code style and formatting                       |
+| `npm run format`       | Fix formatting and apply safe lint fixes              |
+| `npm run db:generate`  | Create a migration from changes in `src/db/schema.ts` |
+| `npm run db:migrate`   | Apply pending migrations without starting the server  |
+| `npm run admin:create` | Create an Administrator                               |
 
 ## Migrations
 
