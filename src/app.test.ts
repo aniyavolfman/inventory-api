@@ -2,11 +2,15 @@ import request from "supertest";
 import { expect, test, vi } from "vitest";
 import { createApp } from "./app.js";
 import { openDatabase } from "./db/database.js";
+import { createTestAdministrator, logIn } from "./testing/administrator.js";
 
-test("an unknown path returns 404 as JSON", async () => {
-  const app = createApp(openDatabase(":memory:"));
+test("an unknown path returns 404 as JSON with a Session", async () => {
+  const db = openDatabase(":memory:");
+  await createTestAdministrator(db);
+  const app = createApp(db);
+  const cookie = await logIn(app);
 
-  const response = await request(app).get("/unknown");
+  const response = await request(app).get("/unknown").set("Cookie", cookie);
 
   expect(response.status).toBe(404);
   expect(response.body).toEqual({ error: "Not found" });
