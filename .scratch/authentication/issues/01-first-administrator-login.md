@@ -1,6 +1,6 @@
 # 01: Create the first Administrator and log in
 
-Status: ready-for-agent
+Status: done
 Blocked by: None (can start immediately)
 Spec: [Employee authentication](../spec.md)
 
