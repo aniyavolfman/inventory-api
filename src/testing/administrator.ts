@@ -9,14 +9,18 @@ export const ADMINISTRATOR = {
   password: "correct horse battery",
 };
 
+type Credentials = { username: string; password: string };
+
 /** Creates an Administrator who can log in with the ADMINISTRATOR credentials. */
 export function createTestAdministrator(db: Database) {
   return createAdministrator(db, ADMINISTRATOR);
 }
 
 /** Logs in and returns the Cookie header for later requests. */
-export async function logIn(app: Express) {
-  const { username, password } = ADMINISTRATOR;
+export async function logIn(
+  app: Express,
+  { username, password }: Credentials = ADMINISTRATOR,
+) {
   const response = await request(app)
     .post("/login")
     .send({ username, password });

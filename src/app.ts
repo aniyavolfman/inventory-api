@@ -1,5 +1,5 @@
 import express from "express";
-import { loginRoutes, meRoutes } from "./auth/auth.routes.js";
+import { loginRoutes, logoutRoutes, meRoutes } from "./auth/auth.routes.js";
 import { authenticate } from "./auth/authenticate.js";
 import type { Database } from "./db/database.js";
 import { errorHandler, notFoundHandler } from "./errors.js";
@@ -14,7 +14,8 @@ export function createApp(db: Database) {
 
   // Everything below requires a Session. Add new routes here.
   app.use(authenticate(db));
-  app.use(meRoutes());
+  app.use(logoutRoutes(db));
+  app.use(meRoutes(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

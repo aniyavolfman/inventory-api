@@ -57,7 +57,8 @@ function parseFullName(value: string): string {
   return fullName;
 }
 
-function parsePassword(value: string): string {
+/** Returns the password unchanged. Throws `EmployeeDataError` if it breaks a rule. */
+export function parsePassword(value: string): string {
   const length = countCharacters(value);
   if (length < 15 || length > 128) {
     throw new EmployeeDataError("Password must have 15 to 128 characters");
