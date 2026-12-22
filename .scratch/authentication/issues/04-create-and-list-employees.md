@@ -1,6 +1,6 @@
 # 04: Create and list Employees
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 Spec: [Employee authentication](../spec.md)
 
