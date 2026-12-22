@@ -1,6 +1,6 @@
 # 03: Limit failed logins
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 Spec: [Employee authentication](../spec.md)
 

@@ -63,9 +63,17 @@ An Employee in a response looks like this:
 }
 ```
 
-Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password. `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password.
+Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password. After too many failed logins it returns `429`, see [Login limit](#login-limit). `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password.
 
 `GET /health` returns `200 {"status":"ok"}` when the server and the database work, and `503 {"status":"error"}` when the database does not respond.
+
+### Login limit
+
+After 10 failed logins for one username within 15 minutes, `POST /login` returns `429` for that username until the window ends, even with the correct password. The window starts at the first failed login. The `Retry-After` header has the seconds left. A successful login resets the counter.
+
+The limit works the same for usernames that do not exist. It does not affect other usernames or existing Sessions.
+
+The counters are kept in the server's memory, so a restart resets them.
 
 ## HTTPS
 

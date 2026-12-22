@@ -4,6 +4,7 @@ import type { Database } from "../db/database.js";
 import { employees } from "../db/schema.js";
 import { EmployeeDataError, employeeColumns } from "../employees/employees.js";
 import { currentEmployee, currentSessionToken } from "./authenticate.js";
+import { LoginLimiter } from "./login-limit.js";
 import { changeOwnPassword } from "./own-password.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import {
@@ -22,6 +23,7 @@ const SESSION_COOKIE_OPTIONS: CookieOptions = {
 
 export function loginRoutes(db: Database) {
   const router = Router();
+  const limiter = new LoginLimiter();
 
   router.post("/login", express.json(), async (req, res) => {
     const credentials = parseStringFields(req.body, ["username", "password"]);
@@ -31,11 +33,18 @@ export function loginRoutes(db: Database) {
       });
       return;
     }
-    const { username, password } = credentials;
+    const username = credentials.username.toLowerCase();
+    const { password } = credentials;
+    const retryAfter = limiter.countAttempt(username);
+    if (retryAfter !== undefined) {
+      res.set("Retry-After", String(retryAfter));
+      res.status(429).json({ error: "Too many failed logins" });
+      return;
+    }
     const found = db
       .select({ ...employeeColumns, passwordHash: employees.passwordHash })
       .from(employees)
-      .where(eq(employees.username, username.toLowerCase()))
+      .where(eq(employees.username, username))
       .get();
     if (!found) {
       // Costs the same as a wrong password, so that the response time does not
@@ -54,6 +63,7 @@ export function loginRoutes(db: Database) {
       return;
     }
 
+    limiter.reset(username);
     const { passwordHash: _, ...employee } = found;
     res.cookie(SESSION_COOKIE, createSession(db, employee.id), {
       ...SESSION_COOKIE_OPTIONS,
