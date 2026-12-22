@@ -13,6 +13,7 @@ import {
   listEmployees,
   UsernameTakenError,
 } from "./employees.js";
+import { setEmployeePassword } from "./set-password.js";
 
 export function employeesRoutes(db: Database) {
   const router = Router();
@@ -80,6 +81,38 @@ export function employeesRoutes(db: Database) {
         const status = error instanceof LastAdministratorError ? 409 : 400;
         res.status(status).json({ error: error.message });
       }
+    },
+  );
+
+  router.put(
+    "/employees/:id/password",
+    requireAdministrator,
+    express.json(),
+    async (req, res) => {
+      const data = parseStringFields(req.body, ["password"]);
+      if (!data) {
+        res.status(400).json({
+          error: "Expected only password, a non-empty string",
+        });
+        return;
+      }
+      const id = parseId(req.params.id);
+      try {
+        const found =
+          id !== undefined &&
+          (await setEmployeePassword(db, id, data.password));
+        if (!found) {
+          res.status(404).json({ error: "Employee not found" });
+          return;
+        }
+      } catch (error) {
+        if (!(error instanceof EmployeeDataError)) {
+          throw error;
+        }
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      res.status(204).end();
     },
   );
 
