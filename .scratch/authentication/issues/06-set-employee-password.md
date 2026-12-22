@@ -1,6 +1,6 @@
 # 06: Set a new password for an Employee
 
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 Spec: [Employee authentication](../spec.md)
 
