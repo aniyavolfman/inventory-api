@@ -31,3 +31,9 @@ node_modules/
 tmp/
 
 # .scratch/ holds the local issue tracker. Keep it in git.
+
+# Local SQLite database
+data/
+
+# npm lock file
+package-lock.json
