@@ -83,7 +83,8 @@ function parseUsername(value: string): string {
   return value.toLowerCase();
 }
 
-function parseFullName(value: string): string {
+/** Returns the trimmed name. Throws `EmployeeDataError` if it breaks a rule. */
+export function parseFullName(value: string): string {
   const fullName = value.trim();
   const length = countCharacters(fullName);
   if (length < 1 || length > 100) {
@@ -92,7 +93,8 @@ function parseFullName(value: string): string {
   return fullName;
 }
 
-function parseRole(value: string): Employee["role"] {
+/** Throws `EmployeeDataError` if the Role is unknown. */
+export function parseRole(value: string): Employee["role"] {
   const role = employees.role.enumValues.find((role) => role === value);
   if (!role) {
     throw new EmployeeDataError(

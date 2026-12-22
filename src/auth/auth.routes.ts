@@ -55,10 +55,11 @@ export function loginRoutes(db: Database) {
     if (
       !found ||
       !(await verifyPassword(password, found.passwordHash)) ||
-      // The password can change while the old one is verified. A Session created
-      // after that would survive the change. Nothing can run between this check
-      // and createSession, because both are synchronous.
-      !hasPasswordHash(db, found.id, found.passwordHash)
+      // The password can change, or the Employee can be deactivated, while the
+      // password is verified. A Session created after that would survive the
+      // change. Nothing can run between this check and createSession, because
+      // both are synchronous.
+      !canLogIn(db, found.id, found.passwordHash)
     ) {
       res.status(401).json({ error: "Invalid username or password" });
       return;
@@ -130,11 +131,18 @@ export function meRoutes(db: Database) {
   return router;
 }
 
-function hasPasswordHash(db: Database, id: number, passwordHash: string) {
+/** Tells if the Employee is active and still has this password hash. */
+function canLogIn(db: Database, id: number, passwordHash: string) {
   const found = db
     .select({ id: employees.id })
     .from(employees)
-    .where(and(eq(employees.id, id), eq(employees.passwordHash, passwordHash)))
+    .where(
+      and(
+        eq(employees.id, id),
+        eq(employees.passwordHash, passwordHash),
+        eq(employees.active, true),
+      ),
+    )
     .get();
   return found !== undefined;
 }

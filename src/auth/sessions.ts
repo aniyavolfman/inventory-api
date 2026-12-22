@@ -47,6 +47,14 @@ export function deleteSession(db: Database, token: string): void {
     .run();
 }
 
+/** Deletes all Sessions of the Employee. */
+export function deleteAllSessions(
+  db: Pick<Database, "delete">,
+  employeeId: number,
+): void {
+  db.delete(sessions).where(eq(sessions.employeeId, employeeId)).run();
+}
+
 /** Deletes the Sessions of the Employee, except the one with this token. */
 export function deleteOtherSessions(
   db: Pick<Database, "delete">,

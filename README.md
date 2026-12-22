@@ -43,15 +43,16 @@ Each Employee has exactly one Role:
 
 ## Endpoints
 
-| Endpoint           | Access        | Action                                                                | Success                   |
-| ------------------ | ------------- | --------------------------------------------------------------------- | ------------------------- |
-| `GET /health`      | Public        | Check the server and the database                                     | `200`                     |
-| `POST /login`      | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
-| `POST /logout`     | Session       | End the current Session and clear the cookie                          | `204`                     |
-| `GET /me`          | Session       | Return the current Employee                                           | `200`, Employee           |
-| `PUT /me/password` | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
-| `GET /employees`   | Administrator | List all Employees                                                    | `200`, array of Employees |
-| `POST /employees`  | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
+| Endpoint               | Access        | Action                                                                | Success                   |
+| ---------------------- | ------------- | --------------------------------------------------------------------- | ------------------------- |
+| `GET /health`          | Public        | Check the server and the database                                     | `200`                     |
+| `POST /login`          | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
+| `POST /logout`         | Session       | End the current Session and clear the cookie                          | `204`                     |
+| `GET /me`              | Session       | Return the current Employee                                           | `200`, Employee           |
+| `PUT /me/password`     | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
+| `GET /employees`       | Administrator | List all Employees                                                    | `200`, array of Employees |
+| `POST /employees`      | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
+| `PATCH /employees/:id` | Administrator | Change any of `fullName`, `role` and `active`                         | `200`, Employee           |
 
 Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths. An endpoint with the access "Session" is open to both Roles. An endpoint with the access "Administrator" returns `403` to a Storekeeper.
 
@@ -72,9 +73,17 @@ An Employee in a response looks like this:
 }
 ```
 
-Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password. After too many failed logins it returns `429`, see [Login limit](#login-limit). `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password. `POST /employees` returns `400` for invalid data or malformed JSON, and `409` for a username that is already taken in any letter case. Its rules for the username, full name and password are the same as in [`admin:create`](#creating-an-administrator).
+Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username, a wrong password and a Deactivated Employee. After too many failed logins it returns `429`, see [Login limit](#login-limit). `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password. `POST /employees` returns `400` for invalid data or malformed JSON, and `409` for a username that is already taken in any letter case. Its rules for the username, full name and password are the same as in [`admin:create`](#creating-an-administrator). `PATCH /employees/:id` returns `400` for invalid data, unknown fields or malformed JSON, `404` for an unknown Employee, and `409` if no active Administrator would remain. A username cannot be changed.
 
 `GET /health` returns `200 {"status":"ok"}` when the server and the database work, and `503 {"status":"error"}` when the database does not respond.
+
+### Changing and deactivating Employees
+
+`PATCH /employees/:id` needs at least one of `fullName`, `role` and `active`. A Role change applies from the Employee's next request, without a new login.
+
+To deactivate an Employee, send `{"active":false}`. This ends all their Sessions at once, and they can no longer log in. A Deactivated Employee stays in `GET /employees`, and their username stays taken. To activate them again, send `{"active":true}`. They can then log in with their existing password, but their old Sessions do not come back.
+
+At least one active Administrator must always remain. The API refuses to deactivate the last one or change their Role, also when they change themselves.
 
 ### Login limit
 
