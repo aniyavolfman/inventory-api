@@ -3,6 +3,7 @@ import express, { type CookieOptions, Router } from "express";
 import type { Database } from "../db/database.js";
 import { employees } from "../db/schema.js";
 import { EmployeeDataError, employeeColumns } from "../employees/employees.js";
+import { parseStringFields } from "../request-body.js";
 import { currentEmployee, currentSessionToken } from "./authenticate.js";
 import { LoginLimiter } from "./login-limit.js";
 import { changeOwnPassword } from "./own-password.js";
@@ -136,24 +137,4 @@ function hasPasswordHash(db: Database, id: number, passwordHash: string) {
     .where(and(eq(employees.id, id), eq(employees.passwordHash, passwordHash)))
     .get();
   return found !== undefined;
-}
-
-/** Returns the body if it has exactly these fields, all non-empty strings. */
-function parseStringFields<Field extends string>(
-  body: unknown,
-  fields: Field[],
-): Record<Field, string> | undefined {
-  if (typeof body !== "object" || body === null) {
-    return undefined;
-  }
-  const values = body as Record<string, unknown>;
-  const isValid =
-    Object.keys(values).length === fields.length &&
-    fields.every(
-      (field) =>
-        Object.hasOwn(values, field) &&
-        typeof values[field] === "string" &&
-        values[field] !== "",
-    );
-  return isValid ? (values as Record<Field, string>) : undefined;
 }
