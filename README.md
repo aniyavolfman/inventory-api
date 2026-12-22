@@ -1,6 +1,6 @@
 # inventory-api
 
-Inventory API for a small shop. Built with TypeScript, Express and Drizzle on a SQLite file.
+API for tracking the movement of materials in a warehouse. Built with TypeScript, Express and Drizzle on a SQLite file.
 
 The project is a skeleton: it has a database connection, migrations, tests and `GET /health`, but no tables or business endpoints yet.
 

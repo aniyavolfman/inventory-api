@@ -2,7 +2,7 @@
   "name": "inventory-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Inventory API for a small shop",
+  "description": "API for tracking the movement of materials in a warehouse",
   "type": "module",
   "engines": {
     "node": ">=22.17"
