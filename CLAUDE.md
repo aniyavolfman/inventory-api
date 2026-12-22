@@ -26,7 +26,7 @@ When I run `/implement`:
 After `/implement`, a ticket is **in review**: it waits for my review. Mark it done and merge only when I say the review passed. Then:
 
 1. On the ticket branch, commit every uncommitted change of the ticket.
-2. Local markdown: on the ticket branch, set `Status: done` in the ticket file and commit that change.
+2. Local markdown: on the ticket branch, set `Status: done` in the ticket file and commit that change. If every ticket of the feature is now done, also set `Status: done` in `.scratch/<feature>/spec.md` in the same commit.
 3. Merge the ticket branch into `main` with `git merge --no-ff`, then push `main`.
 4. Online tracker (GitHub Issues and others): close the issue after the merge.
 
