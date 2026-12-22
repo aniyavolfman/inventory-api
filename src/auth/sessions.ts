@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, lte } from "drizzle-orm";
+import { and, eq, gt, lte, ne } from "drizzle-orm";
 import type { Database } from "../db/database.js";
 import { employees, sessions } from "../db/schema.js";
 import { type Employee, employeeColumns } from "../employees/employees.js";
@@ -38,6 +38,29 @@ export function findSessionEmployee(
       ),
     )
     .get();
+}
+
+/** Deletes the Session with this token, which revokes the token. */
+export function deleteSession(db: Database, token: string): void {
+  db.delete(sessions)
+    .where(eq(sessions.tokenHash, hashToken(token)))
+    .run();
+}
+
+/** Deletes the Sessions of the Employee, except the one with this token. */
+export function deleteOtherSessions(
+  db: Pick<Database, "delete">,
+  employeeId: number,
+  token: string,
+): void {
+  db.delete(sessions)
+    .where(
+      and(
+        eq(sessions.employeeId, employeeId),
+        ne(sessions.tokenHash, hashToken(token)),
+      ),
+    )
+    .run();
 }
 
 function hashToken(token: string): string {

@@ -36,15 +36,19 @@ curl -i -b cookies.txt http://localhost:3000/me
 
 ## Endpoints
 
-| Endpoint      | Access  | Action                                | Success         |
-| ------------- | ------- | ------------------------------------- | --------------- |
-| `GET /health` | Public  | Check the server and the database     | `200`           |
-| `POST /login` | Public  | Log in with `username` and `password` | `200`, Employee |
-| `GET /me`     | Session | Return the current Employee           | `200`, Employee |
+| Endpoint           | Access  | Action                                                       | Success         |
+| ------------------ | ------- | ------------------------------------------------------------ | --------------- |
+| `GET /health`      | Public  | Check the server and the database                            | `200`           |
+| `POST /login`      | Public  | Log in with `username` and `password`                        | `200`, Employee |
+| `POST /logout`     | Session | End the current Session and clear the cookie                 | `204`           |
+| `GET /me`          | Session | Return the current Employee                                  | `200`, Employee |
+| `PUT /me/password` | Session | Change own password with `currentPassword` and `newPassword` | `204`           |
 
 Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths.
 
 A login sets the `session` cookie. The Session ends seven days after login, and using it does not extend it. An Employee can have several Sessions at the same time. To revoke a Session, delete its row from the `sessions` table.
+
+A logout does not end the Employee's other Sessions. A password change ends all of them except the current one.
 
 An Employee in a response looks like this:
 
@@ -59,7 +63,7 @@ An Employee in a response looks like this:
 }
 ```
 
-Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password.
+Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password. `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password.
 
 `GET /health` returns `200 {"status":"ok"}` when the server and the database work, and `503 {"status":"error"}` when the database does not respond.
 

@@ -13,6 +13,7 @@ export function authenticate(db: Database): RequestHandler {
       return;
     }
     res.locals.employee = employee;
+    res.locals.sessionToken = token;
     next();
   };
 }
@@ -24,6 +25,15 @@ export function currentEmployee(res: Response): Employee {
     throw new Error("currentEmployee needs a route behind authenticate");
   }
   return employee;
+}
+
+/** Returns the token of the current Session. Works only behind `authenticate`. */
+export function currentSessionToken(res: Response): string {
+  const { sessionToken } = res.locals;
+  if (!sessionToken) {
+    throw new Error("currentSessionToken needs a route behind authenticate");
+  }
+  return sessionToken;
 }
 
 function readCookie(header = "", name: string): string | undefined {

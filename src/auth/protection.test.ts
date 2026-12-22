@@ -6,6 +6,8 @@ import { createTestAdministrator, logIn } from "../testing/administrator.js";
 
 test.each([
   ["get", "/me"],
+  ["post", "/logout"],
+  ["put", "/me/password"],
   ["get", "/unknown"],
   ["post", "/unknown"],
   ["get", "/login"],
