@@ -34,17 +34,26 @@ curl -i -b cookies.txt http://localhost:3000/me
 - Full name: 1 to 100 characters.
 - Password: 15 to 128 characters of any kind. It is asked twice and is not shown.
 
+## Roles
+
+Each Employee has exactly one Role:
+
+- **Administrator** (`administrator`) manages Employees and can also do everything a Storekeeper can.
+- **Storekeeper** (`storekeeper`) can use every endpoint that is not reserved for Administrators.
+
 ## Endpoints
 
-| Endpoint           | Access  | Action                                                       | Success         |
-| ------------------ | ------- | ------------------------------------------------------------ | --------------- |
-| `GET /health`      | Public  | Check the server and the database                            | `200`           |
-| `POST /login`      | Public  | Log in with `username` and `password`                        | `200`, Employee |
-| `POST /logout`     | Session | End the current Session and clear the cookie                 | `204`           |
-| `GET /me`          | Session | Return the current Employee                                  | `200`, Employee |
-| `PUT /me/password` | Session | Change own password with `currentPassword` and `newPassword` | `204`           |
+| Endpoint           | Access        | Action                                                                | Success                   |
+| ------------------ | ------------- | --------------------------------------------------------------------- | ------------------------- |
+| `GET /health`      | Public        | Check the server and the database                                     | `200`                     |
+| `POST /login`      | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
+| `POST /logout`     | Session       | End the current Session and clear the cookie                          | `204`                     |
+| `GET /me`          | Session       | Return the current Employee                                           | `200`, Employee           |
+| `PUT /me/password` | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
+| `GET /employees`   | Administrator | List all Employees                                                    | `200`, array of Employees |
+| `POST /employees`  | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
 
-Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths.
+Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths. An endpoint with the access "Session" is open to both Roles. An endpoint with the access "Administrator" returns `403` to a Storekeeper.
 
 A login sets the `session` cookie. The Session ends seven days after login, and using it does not extend it. An Employee can have several Sessions at the same time. To revoke a Session, delete its row from the `sessions` table.
 
@@ -63,7 +72,7 @@ An Employee in a response looks like this:
 }
 ```
 
-Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password. After too many failed logins it returns `429`, see [Login limit](#login-limit). `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password.
+Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username and a wrong password. After too many failed logins it returns `429`, see [Login limit](#login-limit). `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password. `POST /employees` returns `400` for invalid data or malformed JSON, and `409` for a username that is already taken in any letter case. Its rules for the username, full name and password are the same as in [`admin:create`](#creating-an-administrator).
 
 `GET /health` returns `200 {"status":"ok"}` when the server and the database work, and `503 {"status":"error"}` when the database does not respond.
 

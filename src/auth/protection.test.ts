@@ -8,6 +8,8 @@ test.each([
   ["get", "/me"],
   ["post", "/logout"],
   ["put", "/me/password"],
+  ["get", "/employees"],
+  ["post", "/employees"],
   ["get", "/unknown"],
   ["post", "/unknown"],
   ["get", "/login"],

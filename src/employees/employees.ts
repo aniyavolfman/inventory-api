@@ -1,3 +1,4 @@
+import { asc } from "drizzle-orm";
 import { hashPassword } from "../auth/password.js";
 import type { Database } from "../db/database.js";
 import { employees } from "../db/schema.js";
@@ -18,25 +19,59 @@ export const employeeColumns = {
 /** The data of an Employee breaks a rule. The message is safe to show. */
 export class EmployeeDataError extends Error {}
 
+export class UsernameTakenError extends EmployeeDataError {
+  constructor(username: string) {
+    super(`Username "${username}" is already taken`);
+  }
+}
+
+type NewEmployee = {
+  username: string;
+  fullName: string;
+  role: string;
+  password: string;
+};
+
 /** Throws `EmployeeDataError` if the data is invalid or the username is taken. */
-export async function createAdministrator(
+export function createAdministrator(
   db: Database,
-  data: { username: string; fullName: string; password: string },
+  data: Omit<NewEmployee, "role">,
+): Promise<Employee> {
+  return createEmployee(db, { ...data, role: "administrator" });
+}
+
+/**
+ * Throws `UsernameTakenError` if the username is taken, and another
+ * `EmployeeDataError` if the data is invalid.
+ */
+export async function createEmployee(
+  db: Database,
+  data: NewEmployee,
 ): Promise<Employee> {
   const username = parseUsername(data.username);
   const fullName = parseFullName(data.fullName);
+  const role = parseRole(data.role);
   const password = parsePassword(data.password);
   const passwordHash = await hashPassword(password);
   const employee = db
     .insert(employees)
-    .values({ username, fullName, role: "administrator", passwordHash })
+    .values({ username, fullName, role, passwordHash })
     .onConflictDoNothing({ target: employees.username })
     .returning(employeeColumns)
     .get();
   if (!employee) {
-    throw new EmployeeDataError(`Username "${username}" is already taken`);
+    throw new UsernameTakenError(username);
   }
   return employee;
+}
+
+/** Returns all Employees, including Deactivated Employees, oldest first. */
+export function listEmployees(db: Database): Employee[] {
+  return db
+    .select(employeeColumns)
+    .from(employees)
+    .orderBy(asc(employees.id))
+    .all();
 }
 
 function parseUsername(value: string): string {
@@ -55,6 +90,16 @@ function parseFullName(value: string): string {
     throw new EmployeeDataError("Full name must have 1 to 100 characters");
   }
   return fullName;
+}
+
+function parseRole(value: string): Employee["role"] {
+  const role = employees.role.enumValues.find((role) => role === value);
+  if (!role) {
+    throw new EmployeeDataError(
+      `Role must be one of: ${employees.role.enumValues.join(", ")}`,
+    );
+  }
+  return role;
 }
 
 /** Returns the password unchanged. Throws `EmployeeDataError` if it breaks a rule. */
