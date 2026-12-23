@@ -1,6 +1,7 @@
 import express, { Router } from "express";
 import { requireAdministrator } from "../auth/require-administrator.js";
 import type { Database } from "../db/database.js";
+import { parseId } from "../path-id.js";
 import { parseStringFields } from "../request-body.js";
 import {
   changeEmployee,
@@ -134,11 +135,4 @@ function parseChanges(body: unknown): EmployeeChanges | undefined {
     fields.length > 0 &&
     fields.every(([field, value]) => typeof value === types.get(field));
   return isValid ? body : undefined;
-}
-
-/** Returns undefined if the value cannot be the id of an Employee. */
-function parseId(value: string | string[]): number | undefined {
-  return typeof value === "string" && /^[1-9]\d*$/.test(value)
-    ? Number(value)
-    : undefined;
 }

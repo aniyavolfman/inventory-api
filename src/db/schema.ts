@@ -1,5 +1,11 @@
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 export const employees = sqliteTable(
   "employees",
@@ -49,5 +55,34 @@ export const materials = sqliteTable(
       "materials_unit_check",
       sql`${table.unit} IN ('pcs', 'kg', 'g', 'l', 'ml', 'm', 'cm')`,
     ),
+  ],
+);
+
+/** Rows are never changed or deleted, see docs/adr/0002-immutable-movements.md. */
+export const movements = sqliteTable(
+  "movements",
+  {
+    id: integer().primaryKey({ autoIncrement: true }),
+    materialId: integer("material_id")
+      .notNull()
+      .references(() => materials.id),
+    employeeId: integer("employee_id")
+      .notNull()
+      .references(() => employees.id),
+    type: text({ enum: ["receipt", "withdrawal"] }).notNull(),
+    /** Always positive, also for a Withdrawal. */
+    quantity: integer().notNull(),
+    comment: text(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [
+    index("movements_material_id_index").on(table.materialId),
+    check(
+      "movements_type_check",
+      sql`${table.type} IN ('receipt', 'withdrawal')`,
+    ),
+    check("movements_quantity_check", sql`${table.quantity} > 0`),
   ],
 );
