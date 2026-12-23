@@ -5,6 +5,7 @@ import type { Database } from "./db/database.js";
 import { employeesRoutes } from "./employees/employees.routes.js";
 import { errorHandler, notFoundHandler } from "./errors.js";
 import { healthRoutes } from "./health/health.routes.js";
+import { materialsRoutes } from "./materials/materials.routes.js";
 
 export function createApp(db: Database) {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp(db: Database) {
   app.use(logoutRoutes(db));
   app.use(meRoutes(db));
   app.use(employeesRoutes(db));
+  app.use(materialsRoutes(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -2,7 +2,7 @@
 
 API for tracking the movement of materials in a warehouse. Built with TypeScript, Express and Drizzle on a SQLite file.
 
-Employees log in with a username and a password. The API does not track materials yet.
+Employees log in with a username and a password. They keep a list of the Materials in the warehouse.
 
 ## Setup
 
@@ -54,6 +54,8 @@ Each Employee has exactly one Role:
 | `POST /employees`             | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
 | `PATCH /employees/:id`        | Administrator | Change any of `fullName`, `role` and `active`                         | `200`, Employee           |
 | `PUT /employees/:id/password` | Administrator | Set a new `password` for an Employee                                  | `204`                     |
+| `GET /materials`              | Session       | List all Materials, ordered by SKU                                    | `200`, array of Materials |
+| `POST /materials`             | Session       | Create a Material with `sku`, `name` and `unit`                       | `201`, Material           |
 
 Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths. An endpoint with the access "Session" is open to both Roles. An endpoint with the access "Administrator" returns `403` to a Storekeeper.
 
@@ -77,6 +79,28 @@ An Employee in a response looks like this:
 Errors have the form `{"error": "<message>"}`. `POST /login` returns `400` for invalid data or malformed JSON, and the same `401` for an unknown username, a wrong password and a Deactivated Employee. After too many failed logins it returns `429`, see [Login limit](#login-limit). `PUT /me/password` returns `400` for invalid data, malformed JSON or a new password that breaks the password rules, and `403` for a wrong current password. `POST /employees` returns `400` for invalid data or malformed JSON, and `409` for a username that is already taken in any letter case. Its rules for the username, full name and password are the same as in [`admin:create`](#creating-an-administrator). `PATCH /employees/:id` returns `400` for invalid data, unknown fields or malformed JSON, `404` for an unknown Employee, and `409` if no active Administrator would remain. A username cannot be changed. `PUT /employees/:id/password` returns `400` for invalid data, malformed JSON or a password that breaks the password rules, and `404` for an unknown Employee.
 
 `GET /health` returns `200 {"status":"ok"}` when the server and the database work, and `503 {"status":"error"}` when the database does not respond.
+
+### Materials
+
+A Material is a kind of thing kept in the warehouse. In a response it looks like this:
+
+```json
+{
+  "id": 1,
+  "sku": "BOLT-M8",
+  "name": "Bolt M8",
+  "unit": "pcs",
+  "createdAt": "2026-01-01T08:00:00.000Z"
+}
+```
+
+`POST /materials` needs all three fields:
+
+- `sku`: 1 to 32 characters: Latin letters, digits, `.`, `_`, `-` and `/`. It is stored and returned in upper case. Spaces are an error, also at the start and the end.
+- `name`: 1 to 100 characters in any language. Spaces at the start and the end are removed. Several Materials can have the same name.
+- `unit`: one of `pcs`, `kg`, `g`, `l`, `ml`, `m` and `cm`, in exactly this letter case.
+
+It returns `400` for invalid data, a missing or unknown field or malformed JSON, and `409` for an SKU that is already taken in any letter case.
 
 ### Changing and deactivating Employees
 
