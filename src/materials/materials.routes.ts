@@ -4,6 +4,11 @@ import type { Database } from "../db/database.js";
 import { parseId } from "../path-id.js";
 import { parseStringFields } from "../request-body.js";
 import {
+  changeMaterial,
+  type MaterialChanges,
+  UnitChangeError,
+} from "./change-material.js";
+import {
   createMaterial,
   listMaterials,
   MaterialDataError,
@@ -44,6 +49,35 @@ export function materialsRoutes(db: Database) {
     }
   });
 
+  router.patch("/materials/:id", express.json(), (req, res) => {
+    const changes = parseChanges(req.body);
+    if (!changes) {
+      res.status(400).json({
+        error:
+          "Expected at least one of sku, name and unit, all strings, and no other fields",
+      });
+      return;
+    }
+    const id = parseId(req.params.id);
+    try {
+      const material =
+        id === undefined ? undefined : changeMaterial(db, id, changes);
+      if (!material) {
+        res.status(404).json({ error: "Material not found" });
+        return;
+      }
+      res.json(material);
+    } catch (error) {
+      if (!(error instanceof MaterialDataError)) {
+        throw error;
+      }
+      const isConflict =
+        error instanceof SkuTakenError || error instanceof UnitChangeError;
+      const status = isConflict ? 409 : 400;
+      res.status(status).json({ error: error.message });
+    }
+  });
+
   router.post(
     "/materials/:id/receipts",
     express.json(),
@@ -67,6 +101,22 @@ export function materialsRoutes(db: Database) {
   });
 
   return router;
+}
+
+/** Returns the body if it has at least one known field and no others. */
+function parseChanges(body: unknown): MaterialChanges | undefined {
+  if (typeof body !== "object" || body === null) {
+    return undefined;
+  }
+  const knownFields = ["sku", "name", "unit"];
+  const fields = Object.entries(body);
+  const isValid =
+    fields.length > 0 &&
+    fields.every(
+      ([field, value]) =>
+        knownFields.includes(field) && typeof value === "string",
+    );
+  return isValid ? body : undefined;
 }
 
 /** Handles a request to record a Movement with the given function. */

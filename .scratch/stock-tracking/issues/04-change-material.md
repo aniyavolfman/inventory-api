@@ -1,6 +1,6 @@
 # 04: Change a Material
 
-Status: ready-for-agent
+Status: done
 
 **Spec:** `.scratch/stock-tracking/spec.md`, user stories 9–13.
 

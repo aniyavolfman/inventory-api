@@ -70,7 +70,7 @@ export function getStock(
     .get();
 }
 
-function parseSku(value: string): string {
+export function parseSku(value: string): string {
   if (!/^[A-Za-z0-9._/-]{1,32}$/.test(value)) {
     throw new MaterialDataError(
       'SKU must have 1 to 32 characters: Latin letters, digits, ".", "_", "-" and "/"',
@@ -79,7 +79,7 @@ function parseSku(value: string): string {
   return value.toUpperCase();
 }
 
-function parseName(value: string): string {
+export function parseName(value: string): string {
   const name = value.trim();
   const length = countCharacters(name);
   if (length < 1 || length > 100) {
@@ -88,7 +88,7 @@ function parseName(value: string): string {
   return name;
 }
 
-function parseUnit(value: string): Material["unit"] {
+export function parseUnit(value: string): Material["unit"] {
   const unit = materials.unit.enumValues.find((unit) => unit === value);
   if (!unit) {
     throw new MaterialDataError(

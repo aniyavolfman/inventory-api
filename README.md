@@ -56,6 +56,7 @@ Each Employee has exactly one Role:
 | `PUT /employees/:id/password`     | Administrator | Set a new `password` for an Employee                                  | `204`                     |
 | `GET /materials`                  | Session       | List all Materials, ordered by SKU                                    | `200`, array of Materials |
 | `POST /materials`                 | Session       | Create a Material with `sku`, `name` and `unit`                       | `201`, Material           |
+| `PATCH /materials/:id`            | Session       | Change any of `sku`, `name` and `unit`                                | `200`, Material           |
 | `POST /materials/:id/receipts`    | Session       | Record a Receipt with `quantity` and an optional `comment`            | `201`, Movement           |
 | `POST /materials/:id/withdrawals` | Session       | Record a Withdrawal with `quantity` and an optional `comment`         | `201`, Movement           |
 | `GET /materials/:id/movements`    | Session       | List all Movements of a Material, newest first                        | `200`, array of Movements |
@@ -107,6 +108,10 @@ A Material is a kind of thing kept in the warehouse. In a response it looks like
 - `unit`: one of `pcs`, `kg`, `g`, `l`, `ml`, `m` and `cm`, in exactly this letter case.
 
 It returns `400` for invalid data, a missing or unknown field or malformed JSON, and `409` for an SKU that is already taken in any letter case.
+
+`PATCH /materials/:id` needs at least one of `sku`, `name` and `unit`, with the same rules. The Material keeps its Movements and Stock. The `unit` can change only while the Material has no Movements, so that recorded quantities keep their meaning. Sending the current `unit` or the Material's own `sku` is always allowed.
+
+It returns `400` for invalid data, an empty body, an unknown field or malformed JSON, and `404` for an unknown Material. It returns `409` for an SKU that another Material has in any letter case, and for a new `unit` when the Material has Movements. A refused request changes nothing, also when its other fields are valid.
 
 ### Movements
 
