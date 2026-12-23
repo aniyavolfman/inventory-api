@@ -14,6 +14,7 @@ test.each([
   ["put", "/employees/1/password"],
   ["get", "/materials"],
   ["post", "/materials"],
+  ["patch", "/materials/1"],
   ["post", "/materials/1/receipts"],
   ["post", "/materials/1/withdrawals"],
   ["get", "/materials/1/movements"],
