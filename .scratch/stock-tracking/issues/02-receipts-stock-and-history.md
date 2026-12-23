@@ -1,6 +1,6 @@
 # 02: Record Receipts and see Stock and history
 
-Status: ready-for-agent
+Status: done
 
 **Spec:** `.scratch/stock-tracking/spec.md`, user stories 16, 24–27, 29–32 and 34–38. **ADR:** `docs/adr/0002-immutable-movements.md`.
 
