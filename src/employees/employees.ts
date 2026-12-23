@@ -1,5 +1,6 @@
 import { asc } from "drizzle-orm";
 import { hashPassword } from "../auth/password.js";
+import { countCharacters } from "../count-characters.js";
 import type { Database } from "../db/database.js";
 import { employees } from "../db/schema.js";
 
@@ -111,9 +112,4 @@ export function parsePassword(value: string): string {
     throw new EmployeeDataError("Password must have 15 to 128 characters");
   }
   return value;
-}
-
-/** Counts Unicode code points, so that an emoji is not two characters. */
-function countCharacters(value: string): number {
-  return [...value].length;
 }

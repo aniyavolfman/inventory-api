@@ -1,0 +1,70 @@
+import { asc } from "drizzle-orm";
+import { countCharacters } from "../count-characters.js";
+import type { Database } from "../db/database.js";
+import { materials } from "../db/schema.js";
+
+export type Material = typeof materials.$inferSelect;
+
+/** The data of a Material breaks a rule. The message is safe to show. */
+export class MaterialDataError extends Error {}
+
+export class SkuTakenError extends MaterialDataError {
+  constructor(sku: string) {
+    super(`SKU "${sku}" is already taken`);
+  }
+}
+
+type NewMaterial = { sku: string; name: string; unit: string };
+
+/**
+ * Throws `SkuTakenError` if the SKU is taken, and another `MaterialDataError`
+ * if the data is invalid.
+ */
+export function createMaterial(db: Database, data: NewMaterial): Material {
+  const sku = parseSku(data.sku);
+  const name = parseName(data.name);
+  const unit = parseUnit(data.unit);
+  const material = db
+    .insert(materials)
+    .values({ sku, name, unit })
+    .onConflictDoNothing({ target: materials.sku })
+    .returning()
+    .get();
+  if (!material) {
+    throw new SkuTakenError(sku);
+  }
+  return material;
+}
+
+/** Returns all Materials ordered by SKU. */
+export function listMaterials(db: Database): Material[] {
+  return db.select().from(materials).orderBy(asc(materials.sku)).all();
+}
+
+function parseSku(value: string): string {
+  if (!/^[A-Za-z0-9._/-]{1,32}$/.test(value)) {
+    throw new MaterialDataError(
+      'SKU must have 1 to 32 characters: Latin letters, digits, ".", "_", "-" and "/"',
+    );
+  }
+  return value.toUpperCase();
+}
+
+function parseName(value: string): string {
+  const name = value.trim();
+  const length = countCharacters(name);
+  if (length < 1 || length > 100) {
+    throw new MaterialDataError("Name must have 1 to 100 characters");
+  }
+  return name;
+}
+
+function parseUnit(value: string): Material["unit"] {
+  const unit = materials.unit.enumValues.find((unit) => unit === value);
+  if (!unit) {
+    throw new MaterialDataError(
+      `Unit must be one of: ${materials.unit.enumValues.join(", ")}`,
+    );
+  }
+  return unit;
+}

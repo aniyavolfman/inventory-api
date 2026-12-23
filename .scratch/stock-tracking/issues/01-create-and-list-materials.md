@@ -1,6 +1,6 @@
 # 01: Create and list Materials
 
-Status: ready-for-agent
+Status: done
 
 **Spec:** `.scratch/stock-tracking/spec.md`, user stories 1–8, 14, 15, 33 and 39–41.
 
