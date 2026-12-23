@@ -36,6 +36,7 @@ test("POST /materials creates a Material with the SKU in upper case", async () =
     sku: "BOLT-M8",
     name: "Болт М8",
     unit: "pcs",
+    stock: 0,
     createdAt: expect.stringMatching(
       /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/,
     ),

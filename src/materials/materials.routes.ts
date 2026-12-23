@@ -1,5 +1,7 @@
 import express, { Router } from "express";
+import { currentEmployee } from "../auth/authenticate.js";
 import type { Database } from "../db/database.js";
+import { parseId } from "../path-id.js";
 import { parseStringFields } from "../request-body.js";
 import {
   createMaterial,
@@ -7,6 +9,12 @@ import {
   MaterialDataError,
   SkuTakenError,
 } from "./materials.js";
+import {
+  listMovements,
+  MovementDataError,
+  type NewMovement,
+  recordReceipt,
+} from "./movements.js";
 
 export function materialsRoutes(db: Database) {
   const router = Router();
@@ -34,5 +42,59 @@ export function materialsRoutes(db: Database) {
     }
   });
 
+  router.post("/materials/:id/receipts", express.json(), (req, res) => {
+    const data = parseNewMovement(req.body);
+    if (!data) {
+      res.status(400).json({
+        error:
+          "Expected only quantity, a number, and optionally comment, a string",
+      });
+      return;
+    }
+    const id = parseId(req.params.id);
+    try {
+      const movement =
+        id === undefined
+          ? undefined
+          : recordReceipt(db, id, currentEmployee(res).id, data);
+      if (!movement) {
+        res.status(404).json({ error: "Material not found" });
+        return;
+      }
+      res.status(201).json(movement);
+    } catch (error) {
+      if (!(error instanceof MovementDataError)) {
+        throw error;
+      }
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  router.get("/materials/:id/movements", (req, res) => {
+    const id = parseId(req.params.id);
+    const history = id === undefined ? undefined : listMovements(db, id);
+    if (!history) {
+      res.status(404).json({ error: "Material not found" });
+      return;
+    }
+    res.json(history);
+  });
+
   return router;
+}
+
+/** Returns the body if it has a quantity, maybe a comment, and nothing else. */
+function parseNewMovement(body: unknown): NewMovement | undefined {
+  if (typeof body !== "object" || body === null) {
+    return undefined;
+  }
+  const { quantity, comment, ...unknownFields } = body as Record<
+    string,
+    unknown
+  >;
+  const isValid =
+    typeof quantity === "number" &&
+    (comment === undefined || typeof comment === "string") &&
+    Object.keys(unknownFields).length === 0;
+  return isValid ? { quantity, comment } : undefined;
 }

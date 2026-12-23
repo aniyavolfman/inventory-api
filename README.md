@@ -2,7 +2,7 @@
 
 API for tracking the movement of materials in a warehouse. Built with TypeScript, Express and Drizzle on a SQLite file.
 
-Employees log in with a username and a password. They keep a list of the Materials in the warehouse.
+Employees log in with a username and a password. They keep a list of the Materials in the warehouse, record what comes in, and see the current Stock and its history.
 
 ## Setup
 
@@ -43,19 +43,21 @@ Each Employee has exactly one Role:
 
 ## Endpoints
 
-| Endpoint                      | Access        | Action                                                                | Success                   |
-| ----------------------------- | ------------- | --------------------------------------------------------------------- | ------------------------- |
-| `GET /health`                 | Public        | Check the server and the database                                     | `200`                     |
-| `POST /login`                 | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
-| `POST /logout`                | Session       | End the current Session and clear the cookie                          | `204`                     |
-| `GET /me`                     | Session       | Return the current Employee                                           | `200`, Employee           |
-| `PUT /me/password`            | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
-| `GET /employees`              | Administrator | List all Employees                                                    | `200`, array of Employees |
-| `POST /employees`             | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
-| `PATCH /employees/:id`        | Administrator | Change any of `fullName`, `role` and `active`                         | `200`, Employee           |
-| `PUT /employees/:id/password` | Administrator | Set a new `password` for an Employee                                  | `204`                     |
-| `GET /materials`              | Session       | List all Materials, ordered by SKU                                    | `200`, array of Materials |
-| `POST /materials`             | Session       | Create a Material with `sku`, `name` and `unit`                       | `201`, Material           |
+| Endpoint                       | Access        | Action                                                                | Success                   |
+| ------------------------------ | ------------- | --------------------------------------------------------------------- | ------------------------- |
+| `GET /health`                  | Public        | Check the server and the database                                     | `200`                     |
+| `POST /login`                  | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
+| `POST /logout`                 | Session       | End the current Session and clear the cookie                          | `204`                     |
+| `GET /me`                      | Session       | Return the current Employee                                           | `200`, Employee           |
+| `PUT /me/password`             | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
+| `GET /employees`               | Administrator | List all Employees                                                    | `200`, array of Employees |
+| `POST /employees`              | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
+| `PATCH /employees/:id`         | Administrator | Change any of `fullName`, `role` and `active`                         | `200`, Employee           |
+| `PUT /employees/:id/password`  | Administrator | Set a new `password` for an Employee                                  | `204`                     |
+| `GET /materials`               | Session       | List all Materials, ordered by SKU                                    | `200`, array of Materials |
+| `POST /materials`              | Session       | Create a Material with `sku`, `name` and `unit`                       | `201`, Material           |
+| `POST /materials/:id/receipts` | Session       | Record a Receipt with `quantity` and an optional `comment`            | `201`, Movement           |
+| `GET /materials/:id/movements` | Session       | List all Movements of a Material, newest first                        | `200`, array of Movements |
 
 Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths. An endpoint with the access "Session" is open to both Roles. An endpoint with the access "Administrator" returns `403` to a Storekeeper.
 
@@ -90,9 +92,12 @@ A Material is a kind of thing kept in the warehouse. In a response it looks like
   "sku": "BOLT-M8",
   "name": "Bolt M8",
   "unit": "pcs",
+  "stock": 500,
   "createdAt": "2026-01-01T08:00:00.000Z"
 }
 ```
+
+`stock` is the quantity in the warehouse now, counted in the `unit`. It is computed from the Movements of the Material and cannot be set directly. A Material without Movements has a `stock` of 0.
 
 `POST /materials` needs all three fields:
 
@@ -101,6 +106,36 @@ A Material is a kind of thing kept in the warehouse. In a response it looks like
 - `unit`: one of `pcs`, `kg`, `g`, `l`, `ml`, `m` and `cm`, in exactly this letter case.
 
 It returns `400` for invalid data, a missing or unknown field or malformed JSON, and `409` for an SKU that is already taken in any letter case.
+
+### Movements
+
+A Movement is a permanent record of a quantity of one Material that entered or left the warehouse. A Receipt brings a quantity in, so the Stock grows. In a response a Movement looks like this:
+
+```json
+{
+  "id": 1,
+  "type": "receipt",
+  "quantity": 500,
+  "comment": "From the supplier",
+  "createdAt": "2026-01-01T08:00:00.000Z",
+  "employee": {
+    "id": 1,
+    "username": "anna.k",
+    "fullName": "Anna Kovalenko"
+  }
+}
+```
+
+`POST /materials/:id/receipts` takes these fields:
+
+- `quantity`: a whole number from 1 to 1,000,000, in the Unit of the Material. A string is an error.
+- `comment`: optional, a string of up to 500 characters. Spaces at the start and the end are removed. A missing or blank comment is returned as `null`.
+
+The server sets the time and records the current Employee as the author, so a body with either is an error. The endpoint returns `400` for invalid data, a missing or unknown field or malformed JSON, and `404` for an unknown Material.
+
+`GET /materials/:id/movements` returns the history of one Material. It is an empty array for a Material without Movements, and the endpoint returns `404` for an unknown Material. The history shows the current full name of each author, and it keeps the Movements of Deactivated Employees. No endpoint changes or deletes a Movement.
+
+To start with Materials that are already in the warehouse, create each Material, count it, and record the quantity as a Receipt, for example with the comment "Initial count".
 
 ### Changing and deactivating Employees
 

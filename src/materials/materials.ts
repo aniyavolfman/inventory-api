@@ -1,9 +1,10 @@
-import { asc } from "drizzle-orm";
+import { asc, eq, getTableColumns, sql } from "drizzle-orm";
 import { countCharacters } from "../count-characters.js";
 import type { Database } from "../db/database.js";
-import { materials } from "../db/schema.js";
+import { materials, movements } from "../db/schema.js";
 
-export type Material = typeof materials.$inferSelect;
+/** A Material with its Stock, which is computed from its Movements. */
+export type Material = typeof materials.$inferSelect & { stock: number };
 
 /** The data of a Material breaks a rule. The message is safe to show. */
 export class MaterialDataError extends Error {}
@@ -33,12 +34,23 @@ export function createMaterial(db: Database, data: NewMaterial): Material {
   if (!material) {
     throw new SkuTakenError(sku);
   }
-  return material;
+  return { ...material, stock: 0 };
 }
+
+/** The Stock of a Material, for queries that join and group its Movements. */
+const stock = sql<number>`coalesce(sum(
+  case ${movements.type} when 'receipt' then ${movements.quantity} else -${movements.quantity} end
+), 0)`;
 
 /** Returns all Materials ordered by SKU. */
 export function listMaterials(db: Database): Material[] {
-  return db.select().from(materials).orderBy(asc(materials.sku)).all();
+  return db
+    .select({ ...getTableColumns(materials), stock })
+    .from(materials)
+    .leftJoin(movements, eq(movements.materialId, materials.id))
+    .groupBy(materials.id)
+    .orderBy(asc(materials.sku))
+    .all();
 }
 
 function parseSku(value: string): string {
