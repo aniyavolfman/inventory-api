@@ -1,4 +1,4 @@
-import express, { Router } from "express";
+import express, { type RequestHandler, Router } from "express";
 import { currentEmployee } from "../auth/authenticate.js";
 import type { Database } from "../db/database.js";
 import { parseId } from "../path-id.js";
@@ -10,10 +10,12 @@ import {
   SkuTakenError,
 } from "./materials.js";
 import {
+  InsufficientStockError,
   listMovements,
   MovementDataError,
   type NewMovement,
   recordReceipt,
+  recordWithdrawal,
 } from "./movements.js";
 
 export function materialsRoutes(db: Database) {
@@ -42,7 +44,37 @@ export function materialsRoutes(db: Database) {
     }
   });
 
-  router.post("/materials/:id/receipts", express.json(), (req, res) => {
+  router.post(
+    "/materials/:id/receipts",
+    express.json(),
+    movementHandler(db, recordReceipt),
+  );
+
+  router.post(
+    "/materials/:id/withdrawals",
+    express.json(),
+    movementHandler(db, recordWithdrawal),
+  );
+
+  router.get("/materials/:id/movements", (req, res) => {
+    const id = parseId(req.params.id);
+    const history = id === undefined ? undefined : listMovements(db, id);
+    if (!history) {
+      res.status(404).json({ error: "Material not found" });
+      return;
+    }
+    res.json(history);
+  });
+
+  return router;
+}
+
+/** Handles a request to record a Movement with the given function. */
+function movementHandler(
+  db: Database,
+  record: typeof recordReceipt,
+): RequestHandler<{ id: string }> {
+  return (req, res) => {
     const data = parseNewMovement(req.body);
     if (!data) {
       res.status(400).json({
@@ -56,7 +88,7 @@ export function materialsRoutes(db: Database) {
       const movement =
         id === undefined
           ? undefined
-          : recordReceipt(db, id, currentEmployee(res).id, data);
+          : record(db, id, currentEmployee(res).id, data);
       if (!movement) {
         res.status(404).json({ error: "Material not found" });
         return;
@@ -66,21 +98,10 @@ export function materialsRoutes(db: Database) {
       if (!(error instanceof MovementDataError)) {
         throw error;
       }
-      res.status(400).json({ error: error.message });
+      const status = error instanceof InsufficientStockError ? 409 : 400;
+      res.status(status).json({ error: error.message });
     }
-  });
-
-  router.get("/materials/:id/movements", (req, res) => {
-    const id = parseId(req.params.id);
-    const history = id === undefined ? undefined : listMovements(db, id);
-    if (!history) {
-      res.status(404).json({ error: "Material not found" });
-      return;
-    }
-    res.json(history);
-  });
-
-  return router;
+  };
 }
 
 /** Returns the body if it has a quantity, maybe a comment, and nothing else. */

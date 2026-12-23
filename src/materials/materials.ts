@@ -53,6 +53,23 @@ export function listMaterials(db: Database): Material[] {
     .all();
 }
 
+/**
+ * Returns the current Stock of the Material with its Unit, or undefined if
+ * there is no Material with this id.
+ */
+export function getStock(
+  db: Pick<Database, "select">,
+  id: number,
+): Pick<Material, "stock" | "unit"> | undefined {
+  return db
+    .select({ stock, unit: materials.unit })
+    .from(materials)
+    .leftJoin(movements, eq(movements.materialId, materials.id))
+    .where(eq(materials.id, id))
+    .groupBy(materials.id)
+    .get();
+}
+
 function parseSku(value: string): string {
   if (!/^[A-Za-z0-9._/-]{1,32}$/.test(value)) {
     throw new MaterialDataError(

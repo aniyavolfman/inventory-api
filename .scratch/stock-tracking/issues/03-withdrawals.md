@@ -1,6 +1,6 @@
 # 03: Record Withdrawals
 
-Status: ready-for-agent
+Status: done
 
 **Spec:** `.scratch/stock-tracking/spec.md`, user stories 17–23 and 28. **ADR:** `docs/adr/0002-immutable-movements.md`.
 
