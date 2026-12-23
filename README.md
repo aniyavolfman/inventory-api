@@ -2,7 +2,7 @@
 
 API for tracking the movement of materials in a warehouse. Built with TypeScript, Express and Drizzle on a SQLite file.
 
-Employees log in with a username and a password. They keep a list of the Materials in the warehouse, record what comes in, and see the current Stock and its history.
+Employees log in with a username and a password. They keep a list of the Materials in the warehouse, record what comes in and goes out, and see the current Stock and its history.
 
 ## Setup
 
@@ -43,21 +43,22 @@ Each Employee has exactly one Role:
 
 ## Endpoints
 
-| Endpoint                       | Access        | Action                                                                | Success                   |
-| ------------------------------ | ------------- | --------------------------------------------------------------------- | ------------------------- |
-| `GET /health`                  | Public        | Check the server and the database                                     | `200`                     |
-| `POST /login`                  | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
-| `POST /logout`                 | Session       | End the current Session and clear the cookie                          | `204`                     |
-| `GET /me`                      | Session       | Return the current Employee                                           | `200`, Employee           |
-| `PUT /me/password`             | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
-| `GET /employees`               | Administrator | List all Employees                                                    | `200`, array of Employees |
-| `POST /employees`              | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
-| `PATCH /employees/:id`         | Administrator | Change any of `fullName`, `role` and `active`                         | `200`, Employee           |
-| `PUT /employees/:id/password`  | Administrator | Set a new `password` for an Employee                                  | `204`                     |
-| `GET /materials`               | Session       | List all Materials, ordered by SKU                                    | `200`, array of Materials |
-| `POST /materials`              | Session       | Create a Material with `sku`, `name` and `unit`                       | `201`, Material           |
-| `POST /materials/:id/receipts` | Session       | Record a Receipt with `quantity` and an optional `comment`            | `201`, Movement           |
-| `GET /materials/:id/movements` | Session       | List all Movements of a Material, newest first                        | `200`, array of Movements |
+| Endpoint                          | Access        | Action                                                                | Success                   |
+| --------------------------------- | ------------- | --------------------------------------------------------------------- | ------------------------- |
+| `GET /health`                     | Public        | Check the server and the database                                     | `200`                     |
+| `POST /login`                     | Public        | Log in with `username` and `password`                                 | `200`, Employee           |
+| `POST /logout`                    | Session       | End the current Session and clear the cookie                          | `204`                     |
+| `GET /me`                         | Session       | Return the current Employee                                           | `200`, Employee           |
+| `PUT /me/password`                | Session       | Change own password with `currentPassword` and `newPassword`          | `204`                     |
+| `GET /employees`                  | Administrator | List all Employees                                                    | `200`, array of Employees |
+| `POST /employees`                 | Administrator | Create an Employee with `username`, `fullName`, `role` and `password` | `201`, Employee           |
+| `PATCH /employees/:id`            | Administrator | Change any of `fullName`, `role` and `active`                         | `200`, Employee           |
+| `PUT /employees/:id/password`     | Administrator | Set a new `password` for an Employee                                  | `204`                     |
+| `GET /materials`                  | Session       | List all Materials, ordered by SKU                                    | `200`, array of Materials |
+| `POST /materials`                 | Session       | Create a Material with `sku`, `name` and `unit`                       | `201`, Material           |
+| `POST /materials/:id/receipts`    | Session       | Record a Receipt with `quantity` and an optional `comment`            | `201`, Movement           |
+| `POST /materials/:id/withdrawals` | Session       | Record a Withdrawal with `quantity` and an optional `comment`         | `201`, Movement           |
+| `GET /materials/:id/movements`    | Session       | List all Movements of a Material, newest first                        | `200`, array of Movements |
 
 Every path except `GET /health` and `POST /login` requires a Session and returns `401` without one, including unknown paths. An endpoint with the access "Session" is open to both Roles. An endpoint with the access "Administrator" returns `403` to a Storekeeper.
 
@@ -109,7 +110,7 @@ It returns `400` for invalid data, a missing or unknown field or malformed JSON,
 
 ### Movements
 
-A Movement is a permanent record of a quantity of one Material that entered or left the warehouse. A Receipt brings a quantity in, so the Stock grows. In a response a Movement looks like this:
+A Movement is a permanent record of a quantity of one Material that entered or left the warehouse. A Receipt brings a quantity in, so the Stock grows. A Withdrawal takes a quantity out for any reason, including use, damage and loss, so the Stock falls. In a response a Movement looks like this:
 
 ```json
 {
@@ -126,14 +127,18 @@ A Movement is a permanent record of a quantity of one Material that entered or l
 }
 ```
 
-`POST /materials/:id/receipts` takes these fields:
+`POST /materials/:id/receipts` and `POST /materials/:id/withdrawals` take the same fields:
 
 - `quantity`: a whole number from 1 to 1,000,000, in the Unit of the Material. A string is an error.
 - `comment`: optional, a string of up to 500 characters. Spaces at the start and the end are removed. A missing or blank comment is returned as `null`.
 
-The server sets the time and records the current Employee as the author, so a body with either is an error. The endpoint returns `400` for invalid data, a missing or unknown field or malformed JSON, and `404` for an unknown Material.
+The server sets the time and records the current Employee as the author, so a body with either is an error. Both endpoints return `400` for invalid data, a missing or unknown field or malformed JSON, and `404` for an unknown Material.
+
+A Withdrawal can take at most the current Stock. A larger one returns `409` with the Stock and the Unit, for example `{"error":"Only 7 pcs in stock"}`, and nothing is recorded.
 
 `GET /materials/:id/movements` returns the history of one Material. It is an empty array for a Material without Movements, and the endpoint returns `404` for an unknown Material. The history shows the current full name of each author, and it keeps the Movements of Deactivated Employees. No endpoint changes or deletes a Movement.
+
+To correct a mistaken Movement, record the opposite one with the reason in the comment. For example, if you recorded a Receipt of 50 instead of 5, record a Withdrawal of 45. If you recorded a Withdrawal by mistake, record a Receipt of the same quantity. Both Movements stay in the history.
 
 To start with Materials that are already in the warehouse, create each Material, count it, and record the quantity as a Receipt, for example with the comment "Initial count".
 

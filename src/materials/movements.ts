@@ -2,6 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { countCharacters } from "../count-characters.js";
 import type { Database } from "../db/database.js";
 import { employees, materials, movements } from "../db/schema.js";
+import { getStock } from "./materials.js";
 
 /** A Movement with its author, as the API returns it. */
 export type Movement = Pick<
@@ -13,6 +14,12 @@ export type Movement = Pick<
 
 /** The data of a Movement breaks a rule. The message is safe to show. */
 export class MovementDataError extends Error {}
+
+export class InsufficientStockError extends MovementDataError {
+  constructor(stock: number, unit: string) {
+    super(`Only ${stock} ${unit} in stock`);
+  }
+}
 
 export type NewMovement = { quantity: number; comment?: string };
 
@@ -32,12 +39,50 @@ export function recordReceipt(
   if (!materialExists(db, materialId)) {
     return undefined;
   }
-  const { id } = db
-    .insert(movements)
-    .values({ materialId, employeeId, type: "receipt", quantity, comment })
-    .returning({ id: movements.id })
-    .get();
-  return selectMovements(db).where(eq(movements.id, id)).get();
+  return insertMovement(db, {
+    materialId,
+    employeeId,
+    type: "receipt",
+    quantity,
+    comment,
+  });
+}
+
+/**
+ * Records a Withdrawal by this Employee and returns it, or returns undefined if
+ * there is no Material with this id. Throws `InsufficientStockError` if the
+ * Withdrawal is larger than the Stock, and another `MovementDataError` if the
+ * data is invalid.
+ */
+export function recordWithdrawal(
+  db: Database,
+  materialId: number,
+  employeeId: number,
+  data: NewMovement,
+): Movement | undefined {
+  const quantity = parseQuantity(data.quantity);
+  const comment = parseComment(data.comment);
+  // "immediate" takes the write lock before the check, so that another process
+  // cannot withdraw the same Stock between the check and the insert.
+  return db.transaction(
+    (tx) => {
+      const current = getStock(tx, materialId);
+      if (!current) {
+        return undefined;
+      }
+      if (quantity > current.stock) {
+        throw new InsufficientStockError(current.stock, current.unit);
+      }
+      return insertMovement(tx, {
+        materialId,
+        employeeId,
+        type: "withdrawal",
+        quantity,
+        comment,
+      });
+    },
+    { behavior: "immediate" },
+  );
 }
 
 /**
@@ -75,7 +120,19 @@ function parseComment(value = ""): string | null {
   return comment || null;
 }
 
-function selectMovements(db: Database) {
+function insertMovement(
+  db: Pick<Database, "insert" | "select">,
+  values: typeof movements.$inferInsert,
+): Movement | undefined {
+  const { id } = db
+    .insert(movements)
+    .values(values)
+    .returning({ id: movements.id })
+    .get();
+  return selectMovements(db).where(eq(movements.id, id)).get();
+}
+
+function selectMovements(db: Pick<Database, "select">) {
   return db
     .select({
       id: movements.id,
